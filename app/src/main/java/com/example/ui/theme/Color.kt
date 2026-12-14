@@ -2,9 +2,9 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val ObsidianBg = Color(0xFF07080D)
-val ObsidianSurface = Color(0xFF111319)
-val ObsidianSurfaceElevated = Color(0xFF1A1D26)
+val ObsidianBg = Color(0xFF000000)
+val ObsidianSurface = Color(0xFF090B10)
+val ObsidianSurfaceElevated = Color(0xFF141720)
 val ObsidianCard = Color(0xFF161922)
 val HyperBlue = Color(0xFF3B82F6)
 val HyperBlueBright = Color(0xFF4F8BFF)

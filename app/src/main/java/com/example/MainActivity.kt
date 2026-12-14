@@ -53,6 +53,20 @@ class MainActivity : ComponentActivity() {
 fun AquoraAppRoot(viewModel: AquoraViewModel = viewModel()) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
+  val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+
+  androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+    val observer =
+      androidx.lifecycle.LifecycleEventObserver { _, event ->
+        when (event) {
+          androidx.lifecycle.Lifecycle.Event.ON_START -> viewModel.setAppForeground(true)
+          androidx.lifecycle.Lifecycle.Event.ON_STOP -> viewModel.setAppForeground(false)
+          else -> Unit
+        }
+      }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
 
   LaunchedEffect(uiState.statusToast) {
     val msg = uiState.statusToast

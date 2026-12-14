@@ -16,11 +16,16 @@ import com.example.model.LockNotification
 import com.example.model.MusicStyleMode
 import com.example.model.SmallBarGesture
 import com.example.model.WidgetPosition
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,9 +41,11 @@ data class AquoraUiState(
   val notifications: List<LockNotification> = DefaultNotifications,
   val isDescriptionExpanded: Boolean = false,
   val showPhoneFrameMode: Boolean = false,
+  val isAppInForeground: Boolean = true,
   val statusToast: String? = null,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AquoraViewModel(application: Application) : AndroidViewModel(application) {
   private val repository = AquoraPreferencesRepository(application.applicationContext)
 
@@ -50,19 +57,37 @@ class AquoraViewModel(application: Application) : AndroidViewModel(application) 
       val saved = repository.configFlow.first()
       _uiState.update { it.copy(config = saved, draftConfig = saved) }
     }
+    // Zero-overhead ticker: suspends completely when backgrounded, paused, or off Lock Screen
     viewModelScope.launch {
-      while (true) {
-        delay(1000L)
-        _uiState.update { state ->
-          if (state.controlCenter.isPlaying) {
-            val nextSec = (state.controlCenter.trackElapsedSec + 1) % state.controlCenter.trackDurationSec
-            state.copy(controlCenter = state.controlCenter.copy(trackElapsedSec = nextSec))
-          } else {
-            state
+      _uiState
+        .map { state ->
+          val batterySaver = state.controlCenter.quickActionStates["battery_saver"] == true
+          state.isAppInForeground &&
+            state.currentScreen == AppScreen.LOCK_SCREEN &&
+            state.controlCenter.isPlaying &&
+            !batterySaver
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { shouldTick ->
+          flow {
+            while (shouldTick) {
+              delay(1000L)
+              emit(Unit)
+            }
           }
         }
-      }
+        .collect {
+          _uiState.update { state ->
+            val dur = state.controlCenter.trackDurationSec.coerceAtLeast(1)
+            val nextSec = (state.controlCenter.trackElapsedSec + 1) % dur
+            state.copy(controlCenter = state.controlCenter.copy(trackElapsedSec = nextSec))
+          }
+        }
     }
+  }
+
+  fun setAppForeground(inForeground: Boolean) {
+    _uiState.update { it.copy(isAppInForeground = inForeground) }
   }
 
   fun showToast(message: String) {

@@ -188,11 +188,12 @@ fun LockScreenAndControlCenterScreen(
           }
         }
   ) {
-    // Live Wallpaper Backdrop
+    // Live Wallpaper Backdrop (automatically skips expensive GPU blur in Battery Saver mode)
+    val batterySaverOn = cc.quickActionStates["battery_saver"] == true
     WallpaperLayer(
       wallpaper = config.activeWallpaper,
       customUriString = config.customWallpaperUri,
-      blurEnabled = config.wallpaperBlur || cc.isOpen,
+      blurEnabled = !batterySaverOn && (config.wallpaperBlur || cc.isOpen),
       darkeningEnabled = config.wallpaperDarkening,
       darkOverlayLevel = config.darkOverlayLevel,
     )

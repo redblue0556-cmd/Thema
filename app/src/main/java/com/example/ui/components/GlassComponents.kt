@@ -31,10 +31,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -72,71 +73,68 @@ fun LiquidGlassSurface(
   onClick: (() -> Unit)? = null,
   content: @Composable BoxScope.() -> Unit,
 ) {
-  val shape: Shape = RoundedCornerShape(cornerRadius)
-  // Higher clarity = lower opaque dark fill, brighter specular crystal reflection
+  val shape: Shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
   val effectiveTintAlpha = (fillAlpha * (1.12f - clarity * 0.65f)).coerceIn(0.05f, 0.86f)
-  val borderBrush =
-    if (prismaticRim) {
-      Brush.sweepGradient(
+
+  val backgroundBrush =
+    remember(clarity, fillColor, effectiveTintAlpha) {
+      Brush.verticalGradient(
         colors =
           listOf(
-            Color.White.copy(alpha = 0.72f),
-            AquoraCyan.copy(alpha = 0.75f),
-            AquoraViolet.copy(alpha = 0.58f),
-            AquoraRose.copy(alpha = 0.50f),
-            AquoraAmber.copy(alpha = 0.45f),
-            AquoraEmerald.copy(alpha = 0.50f),
-            Color.White.copy(alpha = 0.72f),
+            Color.White.copy(alpha = (0.18f + clarity * 0.06f).coerceAtMost(0.28f)),
+            fillColor.copy(alpha = effectiveTintAlpha),
+            Color.White.copy(alpha = 0.09f),
           )
       )
-    } else {
-      Brush.linearGradient(
-        colors = listOf(Color.White.copy(alpha = 0.46f), Color.White.copy(alpha = 0.14f))
-      )
+    }
+
+  val borderBrush =
+    remember(prismaticRim) {
+      if (prismaticRim) {
+        Brush.sweepGradient(
+          colors =
+            listOf(
+              Color.White.copy(alpha = 0.72f),
+              AquoraCyan.copy(alpha = 0.75f),
+              AquoraViolet.copy(alpha = 0.58f),
+              AquoraRose.copy(alpha = 0.50f),
+              AquoraAmber.copy(alpha = 0.45f),
+              AquoraEmerald.copy(alpha = 0.50f),
+              Color.White.copy(alpha = 0.72f),
+            )
+        )
+      } else {
+        Brush.linearGradient(
+          colors = listOf(Color.White.copy(alpha = 0.46f), Color.White.copy(alpha = 0.14f))
+        )
+      }
     }
 
   val baseMod =
     modifier
       .clip(shape)
-      .background(
-        brush =
-          Brush.verticalGradient(
-            colors =
-              listOf(
-                Color.White.copy(alpha = (0.18f + clarity * 0.06f).coerceAtMost(0.28f)),
-                fillColor.copy(alpha = effectiveTintAlpha),
-                Color.White.copy(alpha = 0.09f),
-              )
-          )
-      )
-      .drawBehind {
+      .background(brush = backgroundBrush)
+      .drawWithCache {
         val radiusPx = cornerRadius.toPx()
-        // Top crystal specular highlight
-        drawRoundRect(
-          brush =
-            Brush.verticalGradient(
-              colors = listOf(Color.White.copy(alpha = 0.26f), Color.Transparent),
-              startY = 0f,
-              endY = size.height * 0.42f,
-            ),
-          cornerRadius = CornerRadius(radiusPx, radiusPx),
-        )
-        // Bottom caustic light bounce
-        drawRoundRect(
-          brush =
-            Brush.verticalGradient(
-              colors = listOf(Color.Transparent, AquoraCyan.copy(alpha = 0.12f)),
-              startY = size.height * 0.65f,
-              endY = size.height,
-            ),
-          cornerRadius = CornerRadius(radiusPx, radiusPx),
-        )
-        // Crisp chromatic rim highlight
-        drawRoundRect(
-          brush = borderBrush,
-          cornerRadius = CornerRadius(radiusPx, radiusPx),
-          style = Stroke(width = 1.35.dp.toPx()),
-        )
+        val corner = CornerRadius(radiusPx, radiusPx)
+        val topSpecBrush =
+          Brush.verticalGradient(
+            colors = listOf(Color.White.copy(alpha = 0.26f), Color.Transparent),
+            startY = 0f,
+            endY = size.height * 0.42f,
+          )
+        val bottomCausticBrush =
+          Brush.verticalGradient(
+            colors = listOf(Color.Transparent, AquoraCyan.copy(alpha = 0.12f)),
+            startY = size.height * 0.65f,
+            endY = size.height,
+          )
+        val strokeStyle = Stroke(width = 1.35.dp.toPx())
+        onDrawBehind {
+          drawRoundRect(brush = topSpecBrush, cornerRadius = corner)
+          drawRoundRect(brush = bottomCausticBrush, cornerRadius = corner)
+          drawRoundRect(brush = borderBrush, cornerRadius = corner, style = strokeStyle)
+        }
       }
       .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
 
