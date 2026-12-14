@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Aquora</string>
+    <string name="theme_title">Aquora</string>
+    <string name="price_free">Gratis</string>
+    <string name="downloads_count">36,9M</string>
+    <string name="apply_action">Terapkan</string>
+    <string name="applying_action">Menerapkan...</string>
+    <string name="advanced_customization">Kustomisasi lanjutan</string>
+    <string name="follow_action">Ikuti</string>
+    <string name="following_action">Mengikuti</string>
+</resources>

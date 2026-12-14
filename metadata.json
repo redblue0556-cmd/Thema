@@ -1,0 +1,6 @@
+{
+  "name": "Aquora",
+  "description": "HyperOS and MIUI Aquora frosted glass theme store, interactive lock screen, liquid glass control center, and live lock screen customizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
